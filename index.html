@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101526">
+<meta name="description" content="NOVA AI - مساعدك الذكي باللغة العربية">
+<title>NOVA AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#17223b;--line:#263653;--text:#eef4ff;--muted:#9aabc7;--accent:#7c9cff;--accent2:#9a7cff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#24345f 0%,transparent 52%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.app{width:min(920px,100%);min-height:100dvh;margin:auto;display:flex;flex-direction:column;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 18px;border-bottom:1px solid #ffffff12}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 8px 30px #647cff40}
+h1{font-size:20px;margin:0;letter-spacing:.5px}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.status{font-size:11px;color:#a9b8d2;border:1px solid var(--line);padding:7px 10px;border-radius:20px}
+main{flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 0;overflow:hidden}
+.welcome{text-align:center;padding:32px 12px 18px}.orb{width:76px;height:76px;margin:0 auto 18px;border-radius:26px;background:linear-gradient(145deg,#273d75,#6b55b6);display:grid;place-items:center;font-size:32px;box-shadow:0 15px 50px #596cff35}
+.welcome h2{font-size:25px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0;font-size:14px;line-height:1.8}
+.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-width:620px;width:100%;margin:20px auto 0}
+.suggestion{border:1px solid var(--line);background:#121c31;color:#dce7ff;border-radius:14px;padding:12px;text-align:right;font:inherit;font-size:13px;cursor:pointer}
+.suggestion:active{background:#1d2b49}
+#chat{display:flex;flex-direction:column;gap:13px;overflow:auto;padding:4px 2px 14px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:12px 15px;border-radius:17px;line-height:1.8;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-start;background:linear-gradient(135deg,#354c88,#455c9d);border-bottom-left-radius:5px}
+.assistant{align-self:flex-end;background:var(--panel2);border:1px solid var(--line);border-bottom-right-radius:5px}
+.error{color:#ffb8b8;border-color:#743f50}
+.composer{border:1px solid var(--line);background:#111a2deF;border-radius:20px;padding:9px;display:flex;gap:8px;align-items:flex-end;box-shadow:0 15px 45px #0004}
+textarea{flex:1;resize:none;max-height:140px;min-height:44px;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:14px;padding:11px 9px;line-height:1.6}
+textarea::placeholder{color:#8191ad}
+.send{width:46px;height:46px;border:0;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;font-size:20px;cursor:pointer}
+.send:disabled{opacity:.5;cursor:wait}
+.foot{text-align:center;color:#71819e;font-size:10px;padding:10px 0 0}
+@media(min-width:650px){.app{padding-left:24px;padding-right:24px}.welcome{padding-top:55px}.msg{max-width:78%}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">N</div><div><h1>NOVA AI</h1><div class="sub">مساعدك الذكي • عربي أولًا</div></div></div>
+ <div class="status" id="status">يتحقق من الاتصال…</div>
+</header>
+<main>
+ <section class="welcome" id="welcome">
+  <div class="orb">✦</div>
+  <h2>أهلًا بك في NOVA AI</h2>
+  <p>اسأل، تعلّم، اكتب، وخطّط — أنا هنا لمساعدتك.<br>اكتب سؤالك لنبدأ.</p>
+  <div class="suggestions">
+   <button class="suggestion">اشرح لي موضوعًا صعبًا بطريقة سهلة</button>
+   <button class="suggestion">ساعدني في كتابة فكرة مشروع</button>
+   <button class="suggestion">اقترح لي خطة لتعلّم البرمجة</button>
+   <button class="suggestion">لخّص لي هذا النص</button>
+  </div>
+ </section>
+ <section id="chat" aria-live="polite"></section>
+</main>
+<form class="composer" id="form">
+ <textarea id="input" rows="1" placeholder="اكتب رسالتك إلى NOVA AI…" aria-label="رسالتك"></textarea>
+ <button class="send" id="send" aria-label="إرسال">➤</button>
+</form>
+<div class="foot">NOVA AI • قد تخطئ الإجابات، راجع المعلومات المهمة</div>
+</div>
+<script>
+const chat=document.getElementById('chat'), form=document.getElementById('form'), input=document.getElementById('input'), send=document.getElementById('send'), welcome=document.getElementById('welcome'), statusEl=document.getElementById('status');
+const messages=[];
+function addMessage(role,text,error=false){const el=document.createElement('div');el.className='msg '+role+(error?' error':'');el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el;}
+document.querySelectorAll('.suggestion').forEach(b=>b.addEventListener('click',()=>{input.value=b.textContent;input.focus();}));
+async function checkStatus(){try{const r=await fetch('/api/status');const d=await r.json();statusEl.textContent=d.configured?'متصل بالخدمة':'بانتظار إعداد الخدمة';}catch{statusEl.textContent='تعذر فحص الاتصال';}}
+checkStatus();
+input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;
+ welcome.hidden=true;messages.push({role:'user',content:text});addMessage('user',text);input.value='';input.style.height='auto';send.disabled=true;send.textContent='…';
+ const waiting=addMessage('assistant','NOVA AI يكتب…');
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+  const d=await r.json();waiting.remove();
+  if(!r.ok)throw new Error(d.error||'حدث خطأ في الاتصال');
+  messages.push({role:'assistant',content:d.answer});addMessage('assistant',d.answer);
+ }catch(err){waiting.remove();addMessage('assistant',err.message||'تعذر الاتصال. حاول مرة أخرى.',true);messages.pop();}
+ finally{send.disabled=false;send.textContent='➤';input.focus();}
+});
+</script>
+</body>
+</html>
